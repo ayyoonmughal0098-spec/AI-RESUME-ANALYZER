@@ -2,7 +2,7 @@ import streamlit as st
 import google.generativeai as genai
 from PyPDF2 import PdfReader
 
-genai.configure(api_key=(api_key=st.secrets["GEMINI_API_KEY"]))
+genai.configure(api_key=st.secrets["GEMINI_API_KEY"])
 model = genai.GenerativeModel("gemini-3.8-flash")
 
 st.set_page_config(page_title="ResumeAI - Smart Resume Analyzer", page_icon="✨", layout="wide")
