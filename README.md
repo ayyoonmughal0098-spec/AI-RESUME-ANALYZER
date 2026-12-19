@@ -1,6 +1,6 @@
 # AI Resume Analyzer
 
-[![Streamlit App](https://streamlit.io)](https://streamlit.app)
+[![Streamlit App](https://streamlit.io)](https://ai-resume-analyzer-welrr65nwvnsfmnytjm5sv.streamlit.app/
 
 🚀 **[Live Demo: Open AI Resume Analyzer](https://streamlit.app)**
 
@@ -8,7 +8,7 @@ I built AI Resume Analyzer to help job seekers quickly check how well their resu
 
 ## Features
 
-🚀 **Try it Live:** [Open AI Resume Analyzer](https://streamlit.app)
+🚀 **Try it Live:** [Open AI Resume Analyzer](https://ai-resume-analyzer-welrr65nwvnsfmnytjm5sv.streamlit.app/)
 
 - **4-Metric Match Breakdown:** Calculates **Overall Match %**, **Skills Match %**, **Experience Fit %**, and **ATS Readability %** in clean dashboard cards.
 - **Strengths & Missing Skills Analysis:** Highlights your key strengths alongside missing keywords from the job post.
