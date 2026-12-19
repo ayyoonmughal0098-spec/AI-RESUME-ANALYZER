@@ -1,125 +1,243 @@
+import json
+import re
 import streamlit as st
 import google.generativeai as genai
 from PyPDF2 import PdfReader
 
+st.set_page_config(page_title="ResumeAI - Smart Resume Analyzer", page_icon="✨", layout="wide")
+
 genai.configure(api_key=st.secrets["GEMINI_API_KEY"])
 model = genai.GenerativeModel("gemini-3.8-flash")
 
-st.set_page_config(page_title="ResumeAI - Smart Resume Analyzer", page_icon="✨", layout="wide")
-
-"""web design"""
-
 st.markdown("""
 <style>
-    .main { background-color: #f8fafc; }
+    #MainMenu {visibility: hidden;}
+    footer {visibility: hidden;}
+    header {background: transparent;}
+
+    .stApp {
+        background-color: #09090b;
+        color: #fafafa;
+    }
+    .block-container {
+        padding-top: 1.5rem;
+        padding-bottom: 3rem;
+        max-width: 1120px;
+    }
+
     .navbar {
-        display: flex; justify-content: space-between; align-items: center;
-        background: white; padding: 15px 30px; border-radius: 15px;
-        box-shadow: 0 2px 10px rgba(0,0,0,0.05); margin-bottom: 20px;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        background: #111114;
+        padding: 14px 24px;
+        border-radius: 12px;
+        border: 1px solid #27272a;
+        margin-bottom: 16px;
     }
-    .logo { font-size: 24px; font-weight: 800; color: #0f172a; }
-    .logo span { color: #6366f1; }
-    .nav-links { color: #64748b; font-weight: 500; }
-    .hero {
-        background: linear-gradient(135deg, #6366f1 0%, #8b5cf6 50%, #d946ef 100%);
-        padding: 50px 40px; border-radius: 20px; color: white; text-align: center; margin-bottom: 25px;
+    .logo {
+        font-size: 22px;
+        font-weight: 800;
+        color: #f4f4f5;
+        letter-spacing: -0.02em;
     }
-    .hero h1 { font-size: 42px; font-weight: 800; margin-bottom: 10px; }
-    .hero p { font-size: 18px; opacity: 0.9; }
-    .card {
-        background: white; padding: 25px; border-radius: 15px;
-        box-shadow: 0 2px 10px rgba(0,0,0,0.05); border: 1px solid #e2e8f0;
+    .logo span {
+        background: linear-gradient(90deg, #818cf8, #c084fc);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
     }
-    .feature-box {
-        background: white; padding: 20px; border-radius: 15px; text-align: center;
-        box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+    .nav-badge {
+        background: rgba(99, 102, 241, 0.15);
+        color: #a5b4fc;
+        border: 1px solid rgba(99, 102, 241, 0.35);
+        padding: 4px 12px;
+        border-radius: 999px;
+        font-size: 13px;
+        font-weight: 600;
     }
-    .footer { text-align: center; color: #94a3b8; margin-top: 40px; padding: 20px; font-size: 14px; }
+
+    div[data-testid="stVerticalBlockBorderWrapper"] {
+        background-color: #121216;
+        border: 1px solid #27272a !important;
+        border-radius: 14px !important;
+        padding: 0.65rem;
+    }
+
+    div[data-testid="stMetric"] {
+        background-color: #16161c;
+        border: 1px solid #2e2e38;
+        border-radius: 12px;
+        padding: 14px 16px;
+    }
+
     .stButton > button {
         background: linear-gradient(135deg, #6366f1, #8b5cf6);
-        color: white; border: none; padding: 12px 30px; border-radius: 30px;
-        font-weight: 700; font-size: 16px; width: 100%;
+        color: #ffffff;
+        border: none;
+        padding: 12px 24px;
+        border-radius: 10px;
+        font-weight: 700;
+        font-size: 15px;
+        width: 100%;
+        transition: all 0.2s ease;
     }
-    .stButton > button:hover { opacity: 0.9; color: white; }
+    .stButton > button:hover {
+        opacity: 0.92;
+        color: #ffffff;
+    }
+
+    .footer {
+        text-align: center;
+        color: #71717a;
+        margin-top: 36px;
+        padding-top: 16px;
+        border-top: 1px solid #27272a;
+        font-size: 13px;
+    }
 </style>
 """, unsafe_allow_html=True)
 
-# --- NAVBAR ---
+# --- TOP HEADER ---
 st.markdown("""
 <div class="navbar">
     <div class="logo">Resume<span>AI</span> ✨</div>
-    <div class="nav-links">Home &nbsp; • &nbsp; Features &nbsp; • &nbsp; How It Works &nbsp; • &nbsp; Contact</div>
-    <div><b>Get Started →</b></div>
+    <div class="nav-badge">ATS Score • Skill Gap • Interview Prep</div>
 </div>
 """, unsafe_allow_html=True)
 
-# --- HERO SECTION ---
-st.markdown("""
-<div class="hero">
-    <h1>Your Resume, Perfected by AI</h1>
-    <p>Get instant Match Score, Missing Skills & Interview Questions in seconds.<br>Trusted by 10,000+ Job Seekers</p>
-</div>
-""", unsafe_allow_html=True)
+# --- 1. TOP INPUT SECTION ---
+with st.container(border=True):
+    in_left, in_right = st.columns([1.2, 1], gap="large")
+    with in_left:
+        st.subheader("1. Job Description")
+        jd = st.text_area(
+            "Paste Job Description Here",
+            height=170,
+            label_visibility="collapsed",
+            placeholder="Paste the full Job Description here..."
+        )
+    with in_right:
+        st.subheader("2. Upload Resume (PDF)")
+        uploaded_file = st.file_uploader(
+            "Upload Your Resume (PDF)",
+            type=["pdf"],
+            label_visibility="collapsed"
+        )
+        if uploaded_file:
+            st.caption(f"✅ File ready: **{uploaded_file.name}**")
+        else:
+            st.caption("Upload a text-based PDF resume to compare against the job post.")
 
-# --- FEATURES ---
-col1, col2, col3 = st.columns(3)
-with col1:
-    st.markdown('<div class="feature-box"><h3>🎯 Match Score</h3><p>Know how much your resume matches the job</p></div>', unsafe_allow_html=True)
-with col2:
-    st.markdown('<div class="feature-box"><h3>🧠 Skill Gap Analysis</h3><p>Find missing skills instantly</p></div>', unsafe_allow_html=True)
-with col3:
-    st.markdown('<div class="feature-box"><h3>💬 Interview Prep</h3><p>Get 5 real interview questions</p></div>', unsafe_allow_html=True)
+    analyze = st.button("✨ Analyze My Resume Now")
 
 st.write("")
 
-# --- MAIN APP IN 2 COLUMNS ---
-left, right = st.columns([1, 1])
+# --- 2. RESULTS SECTION (PERCENTAGE BOXES + DETAILS BELOW) ---
+if analyze:
+    if uploaded_file and jd:
+        with st.spinner("AI is analyzing your resume..."):
+            reader = PdfReader(uploaded_file)
+            resume_text = ""
+            for page in reader.pages:
+                resume_text += page.extract_text() or ""
 
-with left:
-    st.markdown('<div class="card">', unsafe_allow_html=True)
-    st.subheader("1. Job Description")
-    jd = st.text_area("Paste Job Description Here", height=200, label_visibility="collapsed", placeholder="Paste the full Job Description here...")
-    st.subheader("2. Upload Resume")
-    uploaded_file = st.file_uploader("Upload Your Resume (PDF)", type=["pdf"], label_visibility="collapsed")
-    analyze = st.button("✨ Analyze My Resume Now")
-    st.markdown('</div>', unsafe_allow_html=True)
+            prompt = f"""
+            You are an expert HR Recruiter. Compare Resume and Job Description.
+            Entire answer must be in English only.
+            RESUME: {resume_text}
+            JOB DESCRIPTION: {jd}
 
-with right:
-    st.markdown('<div class="card">', unsafe_allow_html=True)
-    st.subheader("📊 Your AI Report")
-    if analyze:
-        if uploaded_file and jd:
-            with st.spinner("AI is analyzing your resume..."):
-                reader = PdfReader(uploaded_file)
-                resume_text = ""
-                for page in reader.pages:
-                    resume_text += page.extract_text() or ""
-                prompt = f"""
-                You are an expert HR Recruiter. Compare Resume and Job Description.
-                Entire answer must be in English only.
-                RESUME: {resume_text}
-                JOB DESCRIPTION: {jd}
-                Give answer in English in this format:
-                1. Match Score in %
-                2. Missing Skills
-                3. Strengths
-                4. Improvement Suggestions
-                5. Interview Questions - Ask 5 questions in English
-                """
-                response = model.generate_content(prompt)
-                st.markdown(response.text)
-        else:
-            st.warning("Please provide both Resume and Job Description!")
+            Return ONLY valid JSON (no markdown fences, no extra text) in this exact format:
+            {{
+                "overall_match": 80,
+                "skills_match": 75,
+                "experience_match": 85,
+                "ats_readability": 90,
+                "summary": "One short professional sentence summarizing overall fit.",
+                "missing_skills": ["Skill 1", "Skill 2", "Skill 3"],
+                "strengths": ["Strength 1", "Strength 2", "Strength 3"],
+                "improvements": ["Suggestion 1", "Suggestion 2", "Suggestion 3"],
+                "interview_questions": [
+                    "Question 1",
+                    "Question 2",
+                    "Question 3",
+                    "Question 4",
+                    "Question 5"
+                ]
+            }}
+            """
+            response = model.generate_content(prompt)
+
+            try:
+                cleaned = re.sub(r"^```(?:json)?\s*|\s*```$", "", response.text.strip(), flags=re.MULTILINE)
+                data = json.loads(cleaned)
+
+                overall = int(data.get("overall_match", 0))
+                skills_pct = int(data.get("skills_match", 0))
+                exp_pct = int(data.get("experience_match", 0))
+                ats_pct = int(data.get("ats_readability", 0))
+
+                # --- SMALL PERCENTAGE BOXES ROW ---
+                st.subheader("📊 Match Score Breakdown")
+                m1, m2, m3, m4 = st.columns(4)
+                with m1:
+                    st.metric("🎯 Overall Match", f"{overall}%")
+                with m2:
+                    st.metric("🧠 Skills Match", f"{skills_pct}%")
+                with m3:
+                    st.metric("💼 Experience Fit", f"{exp_pct}%")
+                with m4:
+                    st.metric("📄 ATS Readability", f"{ats_pct}%")
+
+                st.progress(max(0, min(100, overall)) / 100)
+                if data.get("summary"):
+                    st.info(data["summary"])
+
+                st.write("")
+
+                # --- DETAILED BREAKDOWN BELOW ---
+                col_a, col_b = st.columns(2, gap="large")
+                with col_a:
+                    with st.container(border=True):
+                        st.subheader("✅ Key Strengths")
+                        for s in data.get("strengths", list()):
+                            st.markdown(f"- {s}")
+
+                with col_b:
+                    with st.container(border=True):
+                        st.subheader("⚠️ Missing Skills")
+                        missing = data.get("missing_skills", list())
+                        if missing:
+                            for m in missing:
+                                st.markdown(f"- **{m}**")
+                        else:
+                            st.success("No major missing skills found!")
+
+                st.write("")
+
+                with st.container(border=True):
+                    tab1, tab2 = st.tabs(["🛠️ Improvement Suggestions", "💬 5 Tailored Interview Questions"])
+                    with tab1:
+                        for i, tip in enumerate(data.get("improvements", list()), 1):
+                            st.markdown(f"**{i}.** {tip}")
+                    with tab2:
+                        for i, q in enumerate(data.get("interview_questions", list()), 1):
+                            st.markdown(f"**Q{i}.** {q}")
+
+            except Exception:
+                # Clean fallback if response is plain text
+                with st.container(border=True):
+                    st.subheader("📊 Your AI Report")
+                    st.markdown(response.text)
     else:
-        st.info("👈 Upload your resume and paste job description to see your report here.")
-        st.image("https://cdn-icons-png.flaticon.com/512/3135/3135755.png", width=200)
-    st.markdown('</div>', unsafe_allow_html=True)
+        st.warning("Please provide both Resume and Job Description!")
+else:
+    with st.container(border=True):
+        st.info("👆 Paste a Job Description and upload your PDF Resume above, then click **Analyze My Resume Now** to view your percentage scores and full report.")
 
 # --- FOOTER ---
 st.markdown("""
 <div class="footer">
-    <hr>
-    <b>ResumeAI</b> - Built with ❤️ for Job Seekers | © 2026 All Rights Reserved<br>
-    Privacy Policy • Terms of Service
+    <b>ResumeAI</b> - Built with ❤️ by Ayyoon Mumtaz
 </div>
 """, unsafe_allow_html=True)
