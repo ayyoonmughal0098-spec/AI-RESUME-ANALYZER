@@ -1,8 +1,6 @@
 # AI Resume Analyzer
 
-[![Streamlit App](https://streamlit.io)](https://ai-resume-analyzer-welrr65nwvnsfmnytjm5sv.streamlit.app/
-
-🚀 **[Live Demo: Open AI Resume Analyzer](https://streamlit.app)**
+🚀 **[Live Demo: Open AI Resume Analyzer](https://ai-resume-analyzer-welrr65nwvnsfmnytjm5sv.streamlit.app/)**
 
 I built AI Resume Analyzer to help job seekers quickly check how well their resume matches a target job description. Upload your PDF resume and paste a job description to get an instant multi-metric match breakdown, missing skills, improvement tips, and tailored interview questions powered by Google Gemini.
 
